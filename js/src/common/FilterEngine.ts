@@ -296,7 +296,9 @@ export class FilterEngine {
 
     const context = { composer, application };
 
-    const stateKey = `${title}\n\n${content}`;
+    const meta = this.getComposerMeta(composer);
+    const sortedTags = [...meta.tagIds].sort((a, b) => a - b).join(',');
+    const stateKey = `${meta.isPrivate ? '1' : '0'}|${sortedTags}|${title}\n\n${content}`;
     if (stateKey === this._lastStateKey) return;
     this._lastStateKey = stateKey;
     const activeAlerts: ActiveAlert[] = [];
@@ -448,20 +450,39 @@ export class FilterEngine {
     return result;
   }
 
-  scopeMatches(ruleset: Ruleset, composer: any, application: any): boolean {
-    if (!composer) return false;
-    let isPrivate = false;
-    let tagIds: (string | number)[] = [];
+  getComposerTags(composer: any): any[] {
+    if (!composer) return [];
 
     let discussion = null;
-    if ((composer.body as any) && (composer.body as any).attrs) {
-      if ((composer.body as any).attrs.post) {
-        discussion = (composer.body as any).attrs.post.discussion();
-      } else if ((composer.body as any).attrs.discussion) {
-        discussion = (composer.body as any).attrs.discussion;
+    if (composer.body && composer.body.attrs) {
+      if (composer.body.attrs.post) {
+        discussion = composer.body.attrs.post.discussion();
+      } else if (composer.body.attrs.discussion) {
+        discussion = composer.body.attrs.discussion;
       }
     }
-    const safeComposer = composer as any;
+
+    if (discussion) {
+      return discussion.tags && discussion.tags() ? discussion.tags().filter(Boolean) : [];
+    }
+
+    const resolveField = (val: unknown) => (typeof val === 'function' ? val() : val);
+    const rawTags = resolveField(composer.fields?.tags);
+    return Array.isArray(rawTags) ? rawTags.filter(Boolean) : [];
+  }
+
+  getComposerMeta(composer: any): { isPrivate: boolean; tagIds: number[]; tags: any[] } {
+    if (!composer) return { isPrivate: false, tagIds: [], tags: [] };
+
+    let isPrivate = false;
+    let discussion = null;
+    if (composer.body && composer.body.attrs) {
+      if (composer.body.attrs.post) {
+        discussion = composer.body.attrs.post.discussion();
+      } else if (composer.body.attrs.discussion) {
+        discussion = composer.body.attrs.discussion;
+      }
+    }
 
     if (discussion) {
       const recipientUsers = discussion.recipientUsers && discussion.recipientUsers();
@@ -473,14 +494,12 @@ export class FilterEngine {
         discussion.attribute('is_private');
 
       isPrivate = !!isPrivateAttr || (recipientUsers && recipientUsers.length > 0) || (recipientGroups && recipientGroups.length > 0);
-      tagIds = discussion.tags && discussion.tags() ? discussion.tags().map((t: { id: () => string | number }) => t.id()) : [];
     } else {
       const resolveField = (val: unknown) => (typeof val === 'function' ? val() : val);
+      const recipientUsers = resolveField(composer.fields?.recipientUsers) || [];
+      const recipientGroups = resolveField(composer.fields?.recipientGroups) || [];
 
-      let recipientUsers = resolveField(safeComposer.fields?.recipientUsers) || [];
-      let recipientGroups = resolveField(safeComposer.fields?.recipientGroups) || [];
-
-      const recipientsField = resolveField(safeComposer.fields?.recipients) as Record<string, unknown> | unknown[];
+      const recipientsField = resolveField(composer.fields?.recipients) as Record<string, unknown> | unknown[];
       const recipientsArray =
         recipientsField && typeof (recipientsField as any).toArray === 'function'
           ? (recipientsField as any).toArray()
@@ -488,14 +507,30 @@ export class FilterEngine {
           ? recipientsField
           : [];
 
-      const fieldsIsPrivate = resolveField(safeComposer.fields?.isPrivate);
+      const fieldsIsPrivate = resolveField(composer.fields?.isPrivate);
 
       const hasRecipients = (recipientUsers as unknown[]).length > 0 || (recipientGroups as unknown[]).length > 0 || recipientsArray.length > 0;
       isPrivate = !!fieldsIsPrivate || hasRecipients;
+    }
 
-      tagIds = resolveField(safeComposer.fields?.tags)
-        ? (resolveField(safeComposer.fields?.tags) as unknown[]).map((t) => (t as { id: () => string | number }).id())
-        : [];
+    const tags = this.getComposerTags(composer);
+    const tagIds = tags.map((t) => parseInt(String(t.id()), 10)).filter((id) => !Number.isNaN(id));
+
+    return { isPrivate, tagIds, tags };
+  }
+
+  scopeMatches(ruleset: Ruleset, composer: any, application: any): boolean {
+    if (!composer) return false;
+
+    const { isPrivate, tagIds } = this.getComposerMeta(composer);
+    const safeComposer = composer as any;
+    let discussion = null;
+    if (safeComposer.body && safeComposer.body.attrs) {
+      if (safeComposer.body.attrs.post) {
+        discussion = safeComposer.body.attrs.post.discussion();
+      } else if (safeComposer.body.attrs.discussion) {
+        discussion = safeComposer.body.attrs.discussion;
+      }
     }
 
     const postContext = ruleset.postContext || 'all';
