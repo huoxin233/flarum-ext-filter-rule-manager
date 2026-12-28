@@ -11,6 +11,7 @@ import Component, { ComponentAttrs } from 'flarum/common/Component';
 import app from 'flarum/admin/app';
 import icon from 'flarum/common/helpers/icon';
 import classList from 'flarum/common/utils/classList';
+import extractText from 'flarum/common/utils/extractText';
 import Stream from 'flarum/common/utils/Stream';
 import type Mithril from 'mithril';
 
@@ -34,12 +35,10 @@ export interface InlineTagSelectorAttrs extends ComponentAttrs {
 type TagSelectionState = 'neutral' | 'included' | 'excluded';
 
 export default class InlineTagSelector extends Component<InlineTagSelectorAttrs> {
-  tags: Tag[] = [];
   selectedIds!: Stream<number[]>;
 
   oninit(vnode: Mithril.Vnode<InlineTagSelectorAttrs, this>) {
     super.oninit(vnode);
-    this.tags = this.attrs.tags || [];
     this.selectedIds = this.attrs.selectedIds;
   }
 
@@ -47,20 +46,17 @@ export default class InlineTagSelector extends Component<InlineTagSelectorAttrs>
     return (ids || []).map((id) => parseInt(String(id), 10)).filter((id) => !Number.isNaN(id));
   }
 
-  private getTagState(id: number): TagSelectionState {
-    const selected = this.normalizeIds(this.selectedIds());
-    if (selected.includes(id)) return 'included';
-
-    if (this.attrs.excludedIds) {
-      const excluded = this.normalizeIds(this.attrs.excludedIds());
-      if (excluded.includes(id)) return 'excluded';
-    }
-
+  private getTagStateFromSets(id: number, selectedSet: Set<number>, excludedSet: Set<number>): TagSelectionState {
+    if (selectedSet.has(id)) return 'included';
+    if (excludedSet.has(id)) return 'excluded';
     return 'neutral';
   }
 
   view(): Mithril.Children {
     const tags = this.attrs.tags || [];
+    const selectedSet = new Set(this.normalizeIds(this.selectedIds()));
+    const excludedSet = this.attrs.excludedIds ? new Set(this.normalizeIds(this.attrs.excludedIds())) : new Set<number>();
+
     const primaryTags = tags
       .filter((t) => t.position() !== null && t.position() !== undefined && !t.isChild())
       .sort((a, b) => (a.position() || 0) - (b.position() || 0));
@@ -78,7 +74,9 @@ export default class InlineTagSelector extends Component<InlineTagSelectorAttrs>
               {primaryTags.map((tag) =>
                 this.renderTag(
                   tag,
-                  childTags.filter((c) => c.parent() === tag)
+                  childTags.filter((c) => c.parent() === tag),
+                  selectedSet,
+                  excludedSet
                 )
               )}
             </div>
@@ -89,17 +87,22 @@ export default class InlineTagSelector extends Component<InlineTagSelectorAttrs>
             <label className="FilterRuleManager-InlineTagSelector-groupLabel">
               {app.translator.trans('huoxin-filter-rule-manager.admin.ruleset_secondary_tags')}
             </label>
-            <div className="FilterRuleManager-InlineTagSelector-list">{secondaryTags.map((tag) => this.renderTag(tag, []))}</div>
+            <div className="FilterRuleManager-InlineTagSelector-list">
+              {secondaryTags.map((tag) => this.renderTag(tag, [], selectedSet, excludedSet))}
+            </div>
           </div>
         )}
       </div>
     );
   }
 
-  renderTag(tag: Tag, children: Tag[]): Mithril.Children {
+  renderTag(tag: Tag, children: Tag[], selectedSet: Set<number>, excludedSet: Set<number>): Mithril.Children {
     const id = parseInt(String(tag.id()), 10);
     const isTriState = Boolean(this.attrs.excludedIds);
-    const state = this.getTagState(id);
+    const state = this.getTagStateFromSets(id, selectedSet, excludedSet);
+
+    const stateLabel = isTriState ? extractText(app.translator.trans(`huoxin-filter-rule-manager.admin.tag_state_${state}`)) : '';
+    const triStateTitle = isTriState ? `${tag.name()} — ${stateLabel}` : undefined;
 
     return (
       <div className="FilterRuleManager-InlineTagSelector-itemContainer" key={id}>
@@ -113,6 +116,8 @@ export default class InlineTagSelector extends Component<InlineTagSelectorAttrs>
             })}
             role="checkbox"
             aria-checked={state === 'included' ? 'true' : state === 'excluded' ? 'mixed' : 'false'}
+            aria-label={triStateTitle}
+            title={triStateTitle}
             onclick={() => this.cycleTag(id)}
           >
             <span
@@ -143,7 +148,9 @@ export default class InlineTagSelector extends Component<InlineTagSelectorAttrs>
           </label>
         )}
         {children && children.length > 0 && (
-          <div className="FilterRuleManager-InlineTagSelector-children">{children.map((child) => this.renderTag(child, []))}</div>
+          <div className="FilterRuleManager-InlineTagSelector-children">
+            {children.map((child) => this.renderTag(child, [], selectedSet, excludedSet))}
+          </div>
         )}
       </div>
     );
@@ -152,16 +159,14 @@ export default class InlineTagSelector extends Component<InlineTagSelectorAttrs>
   cycleTag(id: number) {
     let selected = this.normalizeIds(this.selectedIds());
     let excluded = this.normalizeIds(this.attrs.excludedIds ? this.attrs.excludedIds() : []);
-    const state = this.getTagState(id);
 
-    if (state === 'neutral') {
-      if (!selected.includes(id)) selected.push(id);
-      excluded = excluded.filter((i) => i !== id);
-    } else if (state === 'included') {
+    if (selected.includes(id)) {
       selected = selected.filter((i) => i !== id);
       if (!excluded.includes(id)) excluded.push(id);
-    } else {
+    } else if (excluded.includes(id)) {
       excluded = excluded.filter((i) => i !== id);
+    } else {
+      selected.push(id);
     }
 
     this.selectedIds(selected);

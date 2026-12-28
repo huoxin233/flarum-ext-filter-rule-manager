@@ -306,7 +306,7 @@ export class FilterEngine {
     this.currentRunAlerts = activeAlerts;
 
     for (const ruleset of this.rulesets) {
-      if (!this.scopeMatches(ruleset, composer, application)) continue;
+      if (!this.scopeMatches(ruleset, composer, application, meta)) continue;
 
       let targetContent = content;
       if (ruleset.evaluateTitle !== false && title) {
@@ -451,20 +451,23 @@ export class FilterEngine {
     return result;
   }
 
-  getComposerTags(composer: any): any[] {
-    if (!composer) return [];
+  private getComposerDiscussion(composer: any): any {
+    if (!composer || !composer.body || !composer.body.attrs) return null;
 
-    let discussion = null;
-    if (composer.body && composer.body.attrs) {
-      if (composer.body.attrs.post) {
-        discussion = composer.body.attrs.post.discussion();
-      } else if (composer.body.attrs.discussion) {
-        discussion = composer.body.attrs.discussion;
-      }
+    if (composer.body.attrs.post) {
+      return composer.body.attrs.post.discussion();
+    }
+    if (composer.body.attrs.discussion) {
+      return composer.body.attrs.discussion;
     }
 
+    return null;
+  }
+
+  private extractTagsFromComposer(composer: any, discussion: any): any[] {
     if (discussion) {
-      return discussion.tags && discussion.tags() ? discussion.tags().filter(Boolean) : [];
+      const rawTags = discussion.tags ? discussion.tags() : null;
+      return Array.isArray(rawTags) ? rawTags.filter(Boolean) : [];
     }
 
     const resolveField = (val: unknown) => (typeof val === 'function' ? val() : val);
@@ -472,18 +475,17 @@ export class FilterEngine {
     return Array.isArray(rawTags) ? rawTags.filter(Boolean) : [];
   }
 
-  getComposerMeta(composer: any): { isPrivate: boolean; tagIds: number[]; tags: any[] } {
-    if (!composer) return { isPrivate: false, tagIds: [], tags: [] };
+  getComposerTags(composer: any): any[] {
+    if (!composer) return [];
+    const discussion = this.getComposerDiscussion(composer);
+    return this.extractTagsFromComposer(composer, discussion);
+  }
+
+  getComposerMeta(composer: any): { isPrivate: boolean; tagIds: number[]; tags: any[]; discussion: any } {
+    if (!composer) return { isPrivate: false, tagIds: [], tags: [], discussion: null };
 
     let isPrivate = false;
-    let discussion = null;
-    if (composer.body && composer.body.attrs) {
-      if (composer.body.attrs.post) {
-        discussion = composer.body.attrs.post.discussion();
-      } else if (composer.body.attrs.discussion) {
-        discussion = composer.body.attrs.discussion;
-      }
-    }
+    const discussion = this.getComposerDiscussion(composer);
 
     if (discussion) {
       const recipientUsers = discussion.recipientUsers && discussion.recipientUsers();
@@ -514,25 +516,22 @@ export class FilterEngine {
       isPrivate = !!fieldsIsPrivate || hasRecipients;
     }
 
-    const tags = this.getComposerTags(composer);
+    const tags = this.extractTagsFromComposer(composer, discussion);
     const tagIds = tags.map((t) => parseInt(String(t.id()), 10)).filter((id) => !Number.isNaN(id));
 
-    return { isPrivate, tagIds, tags };
+    return { isPrivate, tagIds, tags, discussion };
   }
 
-  scopeMatches(ruleset: Ruleset, composer: any, application: any): boolean {
+  scopeMatches(
+    ruleset: Ruleset,
+    composer: any,
+    application: any,
+    cachedMeta?: { isPrivate: boolean; tagIds: number[]; tags: any[]; discussion: any }
+  ): boolean {
     if (!composer) return false;
 
-    const { isPrivate, tagIds } = this.getComposerMeta(composer);
+    const { isPrivate, tagIds, discussion } = cachedMeta || this.getComposerMeta(composer);
     const safeComposer = composer as any;
-    let discussion = null;
-    if (safeComposer.body && safeComposer.body.attrs) {
-      if (safeComposer.body.attrs.post) {
-        discussion = safeComposer.body.attrs.post.discussion();
-      } else if (safeComposer.body.attrs.discussion) {
-        discussion = safeComposer.body.attrs.discussion;
-      }
-    }
 
     const postContext = ruleset.postContext || 'all';
     if (postContext !== 'all') {

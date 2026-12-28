@@ -79,7 +79,7 @@ export default class TagListConfig extends Component<TagListConfigAttrs> {
               />
             </div>
           ) : (
-            <span className="helpText">Flarum Tags extension is required.</span>
+            <span className="helpText">{app.translator.trans('huoxin-filter-rule-manager.admin.tags_extension_required')}</span>
           )}
         </div>
       </div>

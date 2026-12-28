@@ -372,7 +372,7 @@ export default class RulesetEditorModal extends Modal<RulesetEditorModalAttrs> {
                 );
               })()
             ) : (
-              <span className="helpText">Flarum Tags extension is required.</span>
+              <span className="helpText">{app.translator.trans('huoxin-filter-rule-manager.admin.tags_extension_required')}</span>
             )}
             <div className="helpText">{app.translator.trans('huoxin-filter-rule-manager.admin.ruleset_scope_tags_help')}</div>
           </div>
