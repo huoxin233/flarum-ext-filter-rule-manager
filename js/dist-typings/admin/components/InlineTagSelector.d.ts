@@ -13,12 +13,16 @@ export interface Tag {
 export interface InlineTagSelectorAttrs extends ComponentAttrs {
     tags?: Tag[];
     selectedIds: Stream<number[]>;
+    excludedIds?: Stream<number[]>;
+    onchange?: (selectedIds: number[], excludedIds: number[]) => void;
 }
 export default class InlineTagSelector extends Component<InlineTagSelectorAttrs> {
-    tags: Tag[];
     selectedIds: Stream<number[]>;
     oninit(vnode: Mithril.Vnode<InlineTagSelectorAttrs, this>): void;
+    private normalizeIds;
+    private getTagStateFromSets;
     view(): Mithril.Children;
-    renderTag(tag: Tag, children: Tag[]): Mithril.Children;
+    renderTag(tag: Tag, children: Tag[], selectedSet: Set<number>, excludedSet: Set<number>): Mithril.Children;
+    cycleTag(id: number): void;
     toggleTag(id: number, checked: boolean): void;
 }

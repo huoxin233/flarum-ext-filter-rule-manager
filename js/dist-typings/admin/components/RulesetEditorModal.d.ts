@@ -56,6 +56,7 @@ export default class RulesetEditorModal extends Modal<RulesetEditorModalAttrs> {
     scopeType: Stream<string>;
     postContext: Stream<string>;
     scopeTagIds: Stream<number[]>;
+    scopeExcludeTagIds: Stream<number[]>;
     bypassGroupIds: Stream<number[]>;
     strictEdit: Stream<boolean | null>;
     displaySettings: Stream<Record<string, unknown>>;

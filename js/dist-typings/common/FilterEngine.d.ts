@@ -27,6 +27,7 @@ export interface Ruleset {
     scopeType: string;
     postContext?: string;
     scopeTagIds?: (string | number)[];
+    scopeExcludeTagIds?: (string | number)[];
     evaluateTitle?: boolean;
     evaluateAllRules?: boolean | (() => boolean);
     blockCascade?: boolean;
@@ -148,7 +149,21 @@ export declare class FilterEngine {
     evaluateAST(node: ASTNode | null | undefined, content: string, ruleset: Ruleset, modifiedContentCache: Record<string, string>, context?: any): Record<string, string> | null;
     mergeResults(results: Record<string, string>[]): Record<string, string>;
     evaluateRuleNode(node: ASTNode, content: string, modifiedContentCache: Record<string, string>, context?: any): Record<string, string> | null;
-    scopeMatches(ruleset: Ruleset, composer: any, application: any): boolean;
+    private getComposerDiscussion;
+    private extractTagsFromComposer;
+    getComposerTags(composer: any): any[];
+    getComposerMeta(composer: any): {
+        isPrivate: boolean;
+        tagIds: number[];
+        tags: any[];
+        discussion: any;
+    };
+    scopeMatches(ruleset: Ruleset, composer: any, application: any, cachedMeta?: {
+        isPrivate: boolean;
+        tagIds: number[];
+        tags: any[];
+        discussion: any;
+    }): boolean;
     /**
      * Interpolate {{token}} placeholders.
      *
