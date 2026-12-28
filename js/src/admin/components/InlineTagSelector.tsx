@@ -127,7 +127,7 @@ export default class InlineTagSelector extends Component<InlineTagSelectorAttrs>
               })}
               aria-hidden="true"
             >
-              {state === 'included' ? icon('fas fa-check') : state === 'excluded' ? icon('fas fa-times') : null}
+              {state === 'included' ? icon('fas fa-check-square') : state === 'excluded' ? icon('fas fa-minus-square') : icon('far fa-square')}
             </span>
             <span className="FilterRuleManager-InlineTagSelector-icon" style={{ backgroundColor: tag.color() }}>
               {tag.icon() && icon(tag.icon() as string)}

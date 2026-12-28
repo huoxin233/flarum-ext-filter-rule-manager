@@ -136,7 +136,7 @@ huoxin-filter-rule-manager:
     ruleset_scope_tags: "Tags"
     ruleset_primary_tags: => flarum-tags.admin.tags.primary_heading
     ruleset_secondary_tags: => flarum-tags.admin.tags.secondary_heading
-    ruleset_scope_tags_help: "Click a tag to cycle: Include (✓) → Exclude (✕) → Neutral. Excluded tags override included tags. Leave all tags as Neutral except Exclude to apply to all normal discussions except the excluded tags."
+    ruleset_scope_tags_help: "Click a tag to cycle: Include (✓) → Exclude (−) → Neutral. Excluded tags override included tags. Leave all tags as Neutral except Exclude to apply to all normal discussions except the excluded tags."
     ruleset_scope_tags_summary_include: "Applies to discussions with any of:"
     ruleset_scope_tags_summary_exclude_only: "Applies to all normal discussions except those tagged:"
     ruleset_scope_tags_summary_except: "except those also tagged:"

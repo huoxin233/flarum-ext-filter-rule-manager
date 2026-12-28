@@ -136,7 +136,7 @@ huoxin-filter-rule-manager:
     ruleset_scope_tags: "指定标签"
     ruleset_primary_tags: => flarum-tags.admin.tags.primary_heading
     ruleset_secondary_tags: => flarum-tags.admin.tags.secondary_heading
-    ruleset_scope_tags_help: "点击标签可在「包含 (✓) → 排除 (✕) → 不选」间切换。排除标签优先级高于包含标签；若仅设置排除标签而未设置包含标签，则应用于除排除标签以外的所有普通主题。"
+    ruleset_scope_tags_help: "点击标签可在「包含 (✓) → 排除 (−) → 不选」间切换。排除标签优先级高于包含标签；若仅设置排除标签而未设置包含标签，则应用于除排除标签以外的所有普通主题。"
     ruleset_scope_tags_summary_include: "应用于包含以下任一标签的主题："
     ruleset_scope_tags_summary_exclude_only: "应用于所有普通主题，但不包括带有以下标签的主题："
     ruleset_scope_tags_summary_except: "但排除同时带有以下标签的主题："

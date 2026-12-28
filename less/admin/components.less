@@ -547,26 +547,27 @@
   &-triStateBox {
     width: 16px;
     height: 16px;
-    border-radius: 3px;
-    border: 1.5px solid var(--muted-color, @muted-color);
     margin-right: 10px;
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 10px;
-    color: #fff;
-    background: transparent;
-    transition: all 0.15s ease;
+    color: var(--muted-color, @muted-color);
+    transition: color 0.15s ease;
+
+    .icon,
+    i {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1;
+    }
 
     &.is-included {
-      background: @frm-success-color;
-      border-color: @frm-success-color;
+      color: @frm-success-color;
     }
 
     &.is-excluded {
-      background: @frm-error-color;
-      border-color: @frm-error-color;
+      color: @frm-error-color;
     }
   }
 
