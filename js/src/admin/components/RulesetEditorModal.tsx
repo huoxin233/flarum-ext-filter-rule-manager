@@ -81,6 +81,7 @@ export default class RulesetEditorModal extends Modal<RulesetEditorModalAttrs> {
   scopeType!: Stream<string>;
   postContext!: Stream<string>;
   scopeTagIds!: Stream<number[]>;
+  scopeExcludeTagIds!: Stream<number[]>;
   bypassGroupIds!: Stream<number[]>;
   strictEdit!: Stream<boolean | null>;
   displaySettings!: Stream<Record<string, unknown>>;
@@ -130,7 +131,8 @@ export default class RulesetEditorModal extends Modal<RulesetEditorModalAttrs> {
     this.requireApproval = Stream(this.ruleset ? this.ruleset.requireApproval() : null);
     this.scopeType = Stream(this.ruleset ? this.ruleset.scopeType() : 'global');
     this.postContext = Stream(this.ruleset ? this.ruleset.postContext() || 'all' : 'all');
-    this.scopeTagIds = Stream(this.ruleset ? this.ruleset.scopeTagIds() : []);
+    this.scopeTagIds = Stream(this.ruleset ? (this.ruleset.scopeTagIds() || []).map((id: any) => parseInt(String(id), 10)) : []);
+    this.scopeExcludeTagIds = Stream(this.ruleset ? (this.ruleset.scopeExcludeTagIds() || []).map((id: any) => parseInt(String(id), 10)) : []);
     this.bypassGroupIds = Stream(this.ruleset ? this.ruleset.bypassGroupIds() || [] : []);
     this.strictEdit = Stream(this.ruleset && this.ruleset.strictEdit() !== undefined ? this.ruleset.strictEdit() : null);
     this.displaySettings = Stream(this.ruleset ? Object.assign({}, this.ruleset.displaySettings() || {}) : {});
@@ -334,14 +336,38 @@ export default class RulesetEditorModal extends Modal<RulesetEditorModalAttrs> {
             {app.initializers.has('flarum-tags') ? (
               (() => {
                 const getTagsLabel = (window as Record<string, any>).flarum.core.compat['tags/common/helpers/tagsLabel'];
-                const selectedTags = this.availableTags.filter((t) => (this.scopeTagIds() || []).includes(parseInt(String(t.id()), 10)));
+                const includedIds = (this.scopeTagIds() || []).map((id: string | number) => parseInt(String(id), 10));
+                const excludedIds = (this.scopeExcludeTagIds() || []).map((id: string | number) => parseInt(String(id), 10));
+                const includedTags = this.availableTags.filter((t) => includedIds.includes(parseInt(String(t.id()), 10)));
+                const excludedTags = this.availableTags.filter((t) => excludedIds.includes(parseInt(String(t.id()), 10)));
 
                 return (
                   <div className="FilterRuleManager-RulesetEditor-tagsSelection">
-                    {selectedTags.length > 0 && getTagsLabel && (
-                      <div className="FilterRuleManager-RulesetEditor-tagsSelection-labels">{getTagsLabel(selectedTags)}</div>
+                    {(includedTags.length > 0 || excludedTags.length > 0) && (
+                      <div className="FilterRuleManager-RulesetEditor-tagsSelection-labels">
+                        {includedTags.length > 0 && excludedTags.length === 0 && (
+                          <>
+                            <span>{app.translator.trans('huoxin-filter-rule-manager.admin.ruleset_scope_tags_summary_include')}</span>
+                            {getTagsLabel && getTagsLabel(includedTags)}
+                          </>
+                        )}
+                        {includedTags.length === 0 && excludedTags.length > 0 && (
+                          <>
+                            <span>{app.translator.trans('huoxin-filter-rule-manager.admin.ruleset_scope_tags_summary_exclude_only')}</span>
+                            {getTagsLabel && getTagsLabel(excludedTags)}
+                          </>
+                        )}
+                        {includedTags.length > 0 && excludedTags.length > 0 && (
+                          <>
+                            <span>{app.translator.trans('huoxin-filter-rule-manager.admin.ruleset_scope_tags_summary_include')}</span>
+                            {getTagsLabel && getTagsLabel(includedTags)}
+                            <span>{app.translator.trans('huoxin-filter-rule-manager.admin.ruleset_scope_tags_summary_except')}</span>
+                            {getTagsLabel && getTagsLabel(excludedTags)}
+                          </>
+                        )}
+                      </div>
                     )}
-                    <InlineTagSelector tags={this.availableTags} selectedIds={this.scopeTagIds} />
+                    <InlineTagSelector tags={this.availableTags} selectedIds={this.scopeTagIds} excludedIds={this.scopeExcludeTagIds} />
                   </div>
                 );
               })()
@@ -915,7 +941,8 @@ export default class RulesetEditorModal extends Modal<RulesetEditorModalAttrs> {
       this.strictEdit() !== r.strictEdit() ||
       this.scopeType() !== r.scopeType() ||
       this.postContext() !== (r.postContext() || 'all') ||
-      JSON.stringify(this.scopeTagIds() || []) !== JSON.stringify(r.scopeTagIds() || []) ||
+      JSON.stringify((this.scopeTagIds() || []).map(Number)) !== JSON.stringify((r.scopeTagIds() || []).map(Number)) ||
+      JSON.stringify((this.scopeExcludeTagIds() || []).map(Number)) !== JSON.stringify((r.scopeExcludeTagIds() || []).map(Number)) ||
       JSON.stringify(this.bypassGroupIds() || []) !== JSON.stringify(r.bypassGroupIds() || []) ||
       JSON.stringify(this.displaySettings() || {}) !==
         JSON.stringify(Array.isArray(r.displaySettings()) && r.displaySettings().length === 0 ? {} : r.displaySettings() || {})
@@ -941,7 +968,13 @@ export default class RulesetEditorModal extends Modal<RulesetEditorModalAttrs> {
   canSave() {
     if (this.loading) return false;
     if (!this.name() || !this.name().trim()) return false;
-    if (this.scopeType() === 'tag' && (!this.scopeTagIds() || this.scopeTagIds().length === 0)) return false;
+    if (
+      this.scopeType() === 'tag' &&
+      (!this.scopeTagIds() || this.scopeTagIds().length === 0) &&
+      (!this.scopeExcludeTagIds() || this.scopeExcludeTagIds().length === 0)
+    ) {
+      return false;
+    }
     if (!this.expression() || !this.expression().trim()) return false;
     return true;
   }
@@ -950,7 +983,11 @@ export default class RulesetEditorModal extends Modal<RulesetEditorModalAttrs> {
     if (!this.name() || !this.name().trim()) {
       return app.translator.trans('huoxin-filter-rule-manager.admin.validation.name_required');
     }
-    if (this.scopeType() === 'tag' && (!this.scopeTagIds() || this.scopeTagIds().length === 0)) {
+    if (
+      this.scopeType() === 'tag' &&
+      (!this.scopeTagIds() || this.scopeTagIds().length === 0) &&
+      (!this.scopeExcludeTagIds() || this.scopeExcludeTagIds().length === 0)
+    ) {
       return app.translator.trans('huoxin-filter-rule-manager.admin.validation.tags_required');
     }
     if (!this.expression() || !this.expression().trim()) {
@@ -990,6 +1027,7 @@ export default class RulesetEditorModal extends Modal<RulesetEditorModalAttrs> {
       scopeType: this.scopeType(),
       postContext: this.postContext(),
       scopeTagIds: this.scopeTagIds(),
+      scopeExcludeTagIds: this.scopeExcludeTagIds(),
       bypassGroupIds: this.bypassGroupIds(),
       displaySettings: this.displaySettings(),
     };

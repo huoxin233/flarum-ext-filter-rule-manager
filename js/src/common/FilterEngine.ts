@@ -41,6 +41,7 @@ export interface Ruleset {
   scopeType: string;
   postContext?: string;
   scopeTagIds?: (string | number)[];
+  scopeExcludeTagIds?: (string | number)[];
   evaluateTitle?: boolean;
   evaluateAllRules?: boolean | (() => boolean);
   blockCascade?: boolean;
@@ -557,10 +558,19 @@ export class FilterEngine {
         return !isPrivate;
       case 'private_post':
         return isPrivate;
-      case 'tag':
-        if (!ruleset.scopeTagIds || ruleset.scopeTagIds.length === 0) return false;
-        const targetTags = ruleset.scopeTagIds.map(String);
-        return tagIds.map(String).some((id) => targetTags.includes(id));
+      case 'tag': {
+        if (isPrivate) return false;
+        const includeTags = (ruleset.scopeTagIds || []).map(String);
+        const excludeTags = (ruleset.scopeExcludeTagIds || []).map(String);
+        if (includeTags.length === 0 && excludeTags.length === 0) return false;
+
+        const currentTags = tagIds.map(String);
+        if (excludeTags.length > 0 && currentTags.some((id) => excludeTags.includes(id))) {
+          return false;
+        }
+        if (includeTags.length === 0) return true;
+        return currentTags.some((id) => includeTags.includes(id));
+      }
       default:
         return false;
     }

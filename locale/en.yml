@@ -133,10 +133,13 @@ huoxin-filter-rule-manager:
     ruleset_scope_type: "Applies to"
     ruleset_post_context: "Target Post Context"
     ruleset_post_context_help: "Restrict this ruleset to trigger only when creating a new discussion (first post), only when replying, or for all posts."
-    ruleset_scope_tags: "Tag IDs"
+    ruleset_scope_tags: "Tags"
     ruleset_primary_tags: => flarum-tags.admin.tags.primary_heading
     ruleset_secondary_tags: => flarum-tags.admin.tags.secondary_heading
-    ruleset_scope_tags_help: "Select the tags you want this ruleset to apply to. The ruleset will run when the discussion has any of these tags."
+    ruleset_scope_tags_help: "Click a tag to cycle: Include (✓) → Exclude (✕) → Neutral. Excluded tags override included tags. Leave all tags as Neutral except Exclude to apply to all normal discussions except the excluded tags."
+    ruleset_scope_tags_summary_include: "Applies to discussions with any of:"
+    ruleset_scope_tags_summary_exclude_only: "Applies to all normal discussions except those tagged:"
+    ruleset_scope_tags_summary_except: "except those also tagged:"
     ruleset_bypass_groups: "Bypass Groups"
     ruleset_bypass_groups_help: "Users in these groups will bypass this ruleset completely."
     ruleset_message: "Message"
@@ -320,7 +323,7 @@ huoxin-filter-rule-manager:
     # ── Validation messages ────────────────────────────────────────────────
     validation:
       name_required: "Please give the ruleset a name."
-      tags_required: "Tag scope is selected — list at least one tag ID."
+      tags_required: "Tag scope is selected — include or exclude at least one tag."
       expression_required: "An expression is required."
       invalid_ruleset_ids: "One or more ruleset IDs are invalid or do not exist."
 

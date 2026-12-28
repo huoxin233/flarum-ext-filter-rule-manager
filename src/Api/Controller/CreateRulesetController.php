@@ -94,6 +94,7 @@ class CreateRulesetController extends AbstractCreateController
             $ruleset->scope_type = $this->validEnum($attributes['scopeType'] ?? 'global', ['global', 'normal_post', 'private_post', 'tag'], 'global');
             $ruleset->post_context = $this->validEnum($attributes['postContext'] ?? 'all', ['all', 'discussion_start', 'reply'], 'all');
             $ruleset->scope_tag_ids = $this->sanitizeIds($attributes['scopeTagIds'] ?? null);
+            $ruleset->scope_exclude_tag_ids = $this->sanitizeIds($attributes['scopeExcludeTagIds'] ?? null);
             $ruleset->bypass_group_ids = $this->sanitizeIds($attributes['bypassGroupIds'] ?? null);
             $ruleset->display_settings = is_array($attributes['displaySettings'] ?? null) ? $attributes['displaySettings'] : null;
             $ruleset->save();

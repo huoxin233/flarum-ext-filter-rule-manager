@@ -133,10 +133,13 @@ huoxin-filter-rule-manager:
     ruleset_scope_type: "应用于"
     ruleset_post_context: "发帖类型"
     ruleset_post_context_help: "限制该规则集仅在新建讨论（首帖）时触发、仅在跟帖回复时触发，或对所有发帖均生效。"
-    ruleset_scope_tags: "指定标签 ID"
+    ruleset_scope_tags: "指定标签"
     ruleset_primary_tags: => flarum-tags.admin.tags.primary_heading
     ruleset_secondary_tags: => flarum-tags.admin.tags.secondary_heading
-    ruleset_scope_tags_help: "请选择您希望此规则集应用到的标签。当主题包含这些标签中的任意一个时，此规则集将会生效。"
+    ruleset_scope_tags_help: "点击标签可在「包含 (✓) → 排除 (✕) → 不选」间切换。排除标签优先级高于包含标签；若仅设置排除标签而未设置包含标签，则应用于除排除标签以外的所有普通主题。"
+    ruleset_scope_tags_summary_include: "应用于包含以下任一标签的主题："
+    ruleset_scope_tags_summary_exclude_only: "应用于所有普通主题，但不包括带有以下标签的主题："
+    ruleset_scope_tags_summary_except: "但排除同时带有以下标签的主题："
     ruleset_bypass_groups: "跳过以下用户组"
     ruleset_bypass_groups_help: "属于这些用户组的用户将完全跳过该规则集的检查。"
     ruleset_message: "提示内容"
@@ -320,7 +323,7 @@ huoxin-filter-rule-manager:
     # ── Validation messages ────────────────────────────────────────────────
     validation:
       name_required: "请为该规则集提供一个名称。"
-      tags_required: "已选择按标签应用 — 请至少填写一个标签 ID。"
+      tags_required: "已选择按标签应用 — 请至少包含或排除一个标签。"
       expression_required: "表达式不能为空。"
       invalid_ruleset_ids: "一个或多个规则集 ID 无效或不存在。"
 

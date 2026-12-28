@@ -123,4 +123,63 @@ class CreateRulesetTest extends FilterTestCase
         // Should be forbidden or unauthorized depending on how Flarum returns it (usually 403)
         $this->assertEquals(403, $response->getStatusCode());
     }
+
+    /** @test */
+    public function can_create_and_update_tag_ruleset_with_excluded_tags()
+    {
+        $createResponse = $this->send(
+            $this->request('POST', '/api/filter-rule-rulesets', [
+                'authenticatedAs' => 1,
+                'json' => [
+                    'data' => [
+                        'type' => 'filter-rule-rulesets',
+                        'attributes' => [
+                            'name' => 'Tag Exclude Ruleset',
+                            'expression' => 'builtin.contains_word eq {"words": ["trade"]}',
+                            'interventionType' => 'warning',
+                            'displayMode' => 'banner',
+                            'message' => 'No trading',
+                            'isActive' => true,
+                            'scopeType' => 'tag',
+                            'scopeTagIds' => [1],
+                            'scopeExcludeTagIds' => [2],
+                        ]
+                    ]
+                ]
+            ])
+        );
+
+        $this->assertEquals(201, $createResponse->getStatusCode());
+        $createdBody = json_decode($createResponse->getBody()->getContents(), true);
+        $rulesetId = $createdBody['data']['id'];
+
+        $this->assertEquals([1], $createdBody['data']['attributes']['scopeTagIds']);
+        $this->assertEquals([2], $createdBody['data']['attributes']['scopeExcludeTagIds']);
+
+        $updateResponse = $this->send(
+            $this->request('PATCH', "/api/filter-rule-rulesets/{$rulesetId}", [
+                'authenticatedAs' => 1,
+                'json' => [
+                    'data' => [
+                        'type' => 'filter-rule-rulesets',
+                        'id' => $rulesetId,
+                        'attributes' => [
+                            'scopeTagIds' => [],
+                            'scopeExcludeTagIds' => [2],
+                        ]
+                    ]
+                ]
+            ])
+        );
+
+        $this->assertEquals(200, $updateResponse->getStatusCode());
+        $updatedBody = json_decode($updateResponse->getBody()->getContents(), true);
+
+        $this->assertEquals([], $updatedBody['data']['attributes']['scopeTagIds']);
+        $this->assertEquals([2], $updatedBody['data']['attributes']['scopeExcludeTagIds']);
+
+        $ruleset = Ruleset::find($rulesetId);
+        $this->assertNull($ruleset->scope_tag_ids);
+        $this->assertEquals([2], $ruleset->scope_exclude_tag_ids);
+    }
 }

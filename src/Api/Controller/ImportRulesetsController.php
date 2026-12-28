@@ -60,6 +60,9 @@ class ImportRulesetsController implements RequestHandlerInterface
             if (! empty($data['scope_tags']) && is_array($data['scope_tags'])) {
                 $allTagSlugs = array_merge($allTagSlugs, $data['scope_tags']);
             }
+            if (! empty($data['scope_exclude_tags']) && is_array($data['scope_exclude_tags'])) {
+                $allTagSlugs = array_merge($allTagSlugs, $data['scope_exclude_tags']);
+            }
             if (! empty($data['bypass_groups']) && is_array($data['bypass_groups'])) {
                 $allGroupNames = array_merge($allGroupNames, $data['bypass_groups']);
             }
@@ -97,6 +100,17 @@ class ImportRulesetsController implements RequestHandlerInterface
                 }
                 $ruleset->scope_tag_ids = empty($tagIds) ? null : $tagIds;
 
+                // Map slugs back to scope_exclude_tag_ids
+                $excludeTagIds = [];
+                if (! empty($data['scope_exclude_tags']) && is_array($data['scope_exclude_tags'])) {
+                    foreach ($data['scope_exclude_tags'] as $slug) {
+                        if (isset($tagMap[$slug])) {
+                            $excludeTagIds[] = $tagMap[$slug];
+                        }
+                    }
+                }
+                $ruleset->scope_exclude_tag_ids = empty($excludeTagIds) ? null : $excludeTagIds;
+
                 // Map names back to bypass_group_ids
                 $groupIds = [];
                 if (! empty($data['bypass_groups']) && is_array($data['bypass_groups'])) {
@@ -109,8 +123,10 @@ class ImportRulesetsController implements RequestHandlerInterface
                 $ruleset->bypass_group_ids = empty($groupIds) ? null : $groupIds;
 
                 unset($data['scope_tags']);
+                unset($data['scope_exclude_tags']);
                 unset($data['bypass_groups']);
                 unset($data['scope_tag_ids']);
+                unset($data['scope_exclude_tag_ids']);
                 unset($data['bypass_group_ids']);
 
                 $ruleset->name = trim((string) ($data['name'] ?? ''));

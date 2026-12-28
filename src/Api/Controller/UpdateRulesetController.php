@@ -129,6 +129,9 @@ class UpdateRulesetController extends AbstractShowController
         if (array_key_exists('scopeTagIds', $attributes)) {
             $ruleset->scope_tag_ids = $this->sanitizeIds($attributes['scopeTagIds']);
         }
+        if (array_key_exists('scopeExcludeTagIds', $attributes)) {
+            $ruleset->scope_exclude_tag_ids = $this->sanitizeIds($attributes['scopeExcludeTagIds']);
+        }
         if (array_key_exists('bypassGroupIds', $attributes)) {
             $ruleset->bypass_group_ids = $this->sanitizeIds($attributes['bypassGroupIds']);
         }

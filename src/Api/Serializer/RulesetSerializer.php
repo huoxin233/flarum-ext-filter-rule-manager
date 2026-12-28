@@ -52,6 +52,7 @@ class RulesetSerializer extends AbstractSerializer
             'scopeType' => $model->scope_type,
             'postContext' => $model->post_context ?? 'all',
             'scopeTagIds' => $model->scope_tag_ids ?? [],
+            'scopeExcludeTagIds' => $model->scope_exclude_tag_ids ?? [],
             'bypassGroupIds' => $model->bypass_group_ids ?? [],
             'displaySettings' => $model->display_settings ?? [],
 

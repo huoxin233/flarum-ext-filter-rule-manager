@@ -44,6 +44,9 @@ class ExportRulesetsController implements RequestHandlerInterface
             if (! empty($ruleset->scope_tag_ids)) {
                 $allTagIds = array_merge($allTagIds, $ruleset->scope_tag_ids);
             }
+            if (! empty($ruleset->scope_exclude_tag_ids)) {
+                $allTagIds = array_merge($allTagIds, $ruleset->scope_exclude_tag_ids);
+            }
             if (! empty($ruleset->bypass_group_ids)) {
                 $allGroupIds = array_merge($allGroupIds, $ruleset->bypass_group_ids);
             }
@@ -77,6 +80,17 @@ class ExportRulesetsController implements RequestHandlerInterface
                 }
             }
             unset($data['scope_tag_ids']);
+
+            // Map scope_exclude_tag_ids to slugs
+            $data['scope_exclude_tags'] = [];
+            if (! empty($data['scope_exclude_tag_ids'])) {
+                foreach ($data['scope_exclude_tag_ids'] as $id) {
+                    if (isset($tagMap[$id])) {
+                        $data['scope_exclude_tags'][] = $tagMap[$id];
+                    }
+                }
+            }
+            unset($data['scope_exclude_tag_ids']);
 
             // Map bypass_group_ids to names
             $data['bypass_groups'] = [];

@@ -43,6 +43,7 @@ Object.assign(Ruleset.prototype, {
   scopeType: Model.attribute('scopeType'),
   postContext: Model.attribute('postContext'),
   scopeTagIds: Model.attribute('scopeTagIds'),
+  scopeExcludeTagIds: Model.attribute('scopeExcludeTagIds'),
   bypassGroupIds: Model.attribute('bypassGroupIds'),
   displaySettings: Model.attribute('displaySettings'),
 });

@@ -28,7 +28,8 @@ class ImportExportRulesetsTest extends FilterTestCase
                     'priority' => 10,
                     'is_active' => true,
                     'scope_type' => 'tag',
-                    'scope_tag_ids' => json_encode([1, 2]),
+                    'scope_tag_ids' => json_encode([1]),
+                    'scope_exclude_tag_ids' => json_encode([2]),
                     'bypass_group_ids' => json_encode([1, 2]),
                     'intervention_type' => 'warning',
                     'display_mode' => 'banner',
@@ -69,10 +70,12 @@ class ImportExportRulesetsTest extends FilterTestCase
         $this->assertArrayNotHasKey('updated_at', $exported);
         $this->assertArrayHasKey('priority', $exported);
         $this->assertArrayNotHasKey('scope_tag_ids', $exported);
+        $this->assertArrayNotHasKey('scope_exclude_tag_ids', $exported);
         $this->assertArrayNotHasKey('bypass_group_ids', $exported);
 
         // Ensure relations mapped to strings
-        $this->assertEquals(['general', 'gaming'], $exported['scope_tags']); // based on Tag DB from FilterTestCase
+        $this->assertEquals(['general'], $exported['scope_tags']); // based on Tag DB from FilterTestCase
+        $this->assertEquals(['gaming'], $exported['scope_exclude_tags']);
         $this->assertEquals(['Admin', 'Guest'], $exported['bypass_groups']);
     }
 
@@ -89,7 +92,8 @@ class ImportExportRulesetsTest extends FilterTestCase
                     'intervention_type' => 'block',
                     'expression' => 'builtin.contains_word eq {"words": ["test"]}',
                     'compiled_ast' => ['type' => 'rule', 'provider' => 'builtin', 'ruleType' => 'contains_word', 'operator' => 'eq', 'value' => ['words' => ['test']]],
-                    'scope_tags' => ['gaming'],
+                    'scope_tags' => ['general'],
+                    'scope_exclude_tags' => ['gaming'],
                     'bypass_groups' => ['Member']
                 ]
             ],
@@ -119,7 +123,8 @@ class ImportExportRulesetsTest extends FilterTestCase
         $this->assertEquals(11, $rulesets[1]->priority); // Auto-incremented from 10
 
         // Keys mapped back correctly
-        $this->assertEquals([2], $rulesets[1]->scope_tag_ids); // 'gaming' tag has ID 2
+        $this->assertEquals([1], $rulesets[1]->scope_tag_ids); // 'general' tag has ID 1
+        $this->assertEquals([2], $rulesets[1]->scope_exclude_tag_ids); // 'gaming' tag has ID 2
         $this->assertEquals([3], $rulesets[1]->bypass_group_ids); // 'Member' group has ID 3
     }
 
@@ -200,6 +205,7 @@ class ImportExportRulesetsTest extends FilterTestCase
                     'expression' => 'builtin.contains_word eq {"words": ["test"]}',
                     'compiled_ast' => ['type' => 'rule', 'provider' => 'builtin', 'ruleType' => 'contains_word', 'operator' => 'eq', 'value' => ['words' => ['test']]],
                     'scope_tags' => ['does-not-exist'],
+                    'scope_exclude_tags' => ['also-missing'],
                     'bypass_groups' => ['Imaginary Group']
                 ]
             ],
@@ -217,6 +223,7 @@ class ImportExportRulesetsTest extends FilterTestCase
         $imported = Ruleset::where('name', 'Bad Foreign Keys')->first();
         // Should fallback to null when foreign keys don't exist
         $this->assertNull($imported->scope_tag_ids);
+        $this->assertNull($imported->scope_exclude_tag_ids);
         $this->assertNull($imported->bypass_group_ids);
     }
 

@@ -27,7 +27,11 @@ export interface Tag {
 export interface InlineTagSelectorAttrs extends ComponentAttrs {
   tags?: Tag[];
   selectedIds: Stream<number[]>;
+  excludedIds?: Stream<number[]>;
+  onchange?: (selectedIds: number[], excludedIds: number[]) => void;
 }
+
+type TagSelectionState = 'neutral' | 'included' | 'excluded';
 
 export default class InlineTagSelector extends Component<InlineTagSelectorAttrs> {
   tags: Tag[] = [];
@@ -37,6 +41,22 @@ export default class InlineTagSelector extends Component<InlineTagSelectorAttrs>
     super.oninit(vnode);
     this.tags = this.attrs.tags || [];
     this.selectedIds = this.attrs.selectedIds;
+  }
+
+  private normalizeIds(ids: (string | number)[] | null | undefined): number[] {
+    return (ids || []).map((id) => parseInt(String(id), 10)).filter((id) => !Number.isNaN(id));
+  }
+
+  private getTagState(id: number): TagSelectionState {
+    const selected = this.normalizeIds(this.selectedIds());
+    if (selected.includes(id)) return 'included';
+
+    if (this.attrs.excludedIds) {
+      const excluded = this.normalizeIds(this.attrs.excludedIds());
+      if (excluded.includes(id)) return 'excluded';
+    }
+
+    return 'neutral';
   }
 
   view(): Mithril.Children {
@@ -78,17 +98,50 @@ export default class InlineTagSelector extends Component<InlineTagSelectorAttrs>
 
   renderTag(tag: Tag, children: Tag[]): Mithril.Children {
     const id = parseInt(String(tag.id()), 10);
-    const selected = (this.selectedIds() || []).includes(id);
+    const isTriState = Boolean(this.attrs.excludedIds);
+    const state = this.getTagState(id);
 
     return (
       <div className="FilterRuleManager-InlineTagSelector-itemContainer" key={id}>
-        <label className={classList('FilterRuleManager-InlineTagSelector-item', { active: selected })}>
-          <input type="checkbox" checked={selected} onchange={(e: Event) => this.toggleTag(id, (e.target as HTMLInputElement).checked)} />
-          <span className="FilterRuleManager-InlineTagSelector-icon" style={{ backgroundColor: tag.color() }}>
-            {tag.icon() && icon(tag.icon() as string)}
-          </span>
-          <span className="FilterRuleManager-InlineTagSelector-name">{tag.name()}</span>
-        </label>
+        {isTriState ? (
+          <button
+            type="button"
+            className={classList('FilterRuleManager-InlineTagSelector-item', {
+              active: state === 'included',
+              'is-included': state === 'included',
+              'is-excluded': state === 'excluded',
+            })}
+            role="checkbox"
+            aria-checked={state === 'included' ? 'true' : state === 'excluded' ? 'mixed' : 'false'}
+            onclick={() => this.cycleTag(id)}
+          >
+            <span
+              className={classList('FilterRuleManager-InlineTagSelector-triStateBox', {
+                'is-included': state === 'included',
+                'is-excluded': state === 'excluded',
+              })}
+              aria-hidden="true"
+            >
+              {state === 'included' ? icon('fas fa-check') : state === 'excluded' ? icon('fas fa-times') : null}
+            </span>
+            <span className="FilterRuleManager-InlineTagSelector-icon" style={{ backgroundColor: tag.color() }}>
+              {tag.icon() && icon(tag.icon() as string)}
+            </span>
+            <span className="FilterRuleManager-InlineTagSelector-name">{tag.name()}</span>
+          </button>
+        ) : (
+          <label className={classList('FilterRuleManager-InlineTagSelector-item', { active: state === 'included' })}>
+            <input
+              type="checkbox"
+              checked={state === 'included'}
+              onchange={(e: Event) => this.toggleTag(id, (e.target as HTMLInputElement).checked)}
+            />
+            <span className="FilterRuleManager-InlineTagSelector-icon" style={{ backgroundColor: tag.color() }}>
+              {tag.icon() && icon(tag.icon() as string)}
+            </span>
+            <span className="FilterRuleManager-InlineTagSelector-name">{tag.name()}</span>
+          </label>
+        )}
         {children && children.length > 0 && (
           <div className="FilterRuleManager-InlineTagSelector-children">{children.map((child) => this.renderTag(child, []))}</div>
         )}
@@ -96,14 +149,36 @@ export default class InlineTagSelector extends Component<InlineTagSelectorAttrs>
     );
   }
 
+  cycleTag(id: number) {
+    let selected = this.normalizeIds(this.selectedIds());
+    let excluded = this.normalizeIds(this.attrs.excludedIds ? this.attrs.excludedIds() : []);
+    const state = this.getTagState(id);
+
+    if (state === 'neutral') {
+      if (!selected.includes(id)) selected.push(id);
+      excluded = excluded.filter((i) => i !== id);
+    } else if (state === 'included') {
+      selected = selected.filter((i) => i !== id);
+      if (!excluded.includes(id)) excluded.push(id);
+    } else {
+      excluded = excluded.filter((i) => i !== id);
+    }
+
+    this.selectedIds(selected);
+    if (this.attrs.excludedIds) {
+      this.attrs.excludedIds(excluded);
+    }
+    this.attrs.onchange?.(selected, excluded);
+  }
+
   toggleTag(id: number, checked: boolean) {
-    let ids = this.selectedIds() || [];
-    ids = [...ids];
+    let ids = this.normalizeIds(this.selectedIds());
     if (checked) {
       if (!ids.includes(id)) ids.push(id);
     } else {
       ids = ids.filter((i: number) => i !== id);
     }
     this.selectedIds(ids);
+    this.attrs.onchange?.(ids, []);
   }
 }

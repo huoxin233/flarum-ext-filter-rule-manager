@@ -233,19 +233,30 @@ class RuleEvaluator
                 return (bool) $isPrivate;
 
             case 'tag':
-                if (empty($ruleset->scope_tag_ids) || $discussion === null) {
+                if ($isPrivate || $discussion === null) {
+                    return false;
+                }
+
+                $includeIds = array_map('intval', $ruleset->scope_tag_ids ?? []);
+                $excludeIds = array_map('intval', $ruleset->scope_exclude_tag_ids ?? []);
+
+                if (empty($includeIds) && empty($excludeIds)) {
                     return false;
                 }
 
                 /** @phpstan-ignore-next-line */
                 $tags = $discussion->tags;
-                if (! $tags) {
+                $tagIds = $tags ? array_map('intval', $tags->pluck('id')->toArray()) : [];
+
+                if (! empty($excludeIds) && count(array_intersect($excludeIds, $tagIds)) > 0) {
                     return false;
                 }
 
-                $tagIds = $tags->pluck('id')->toArray();
+                if (empty($includeIds)) {
+                    return true;
+                }
 
-                return count(array_intersect($ruleset->scope_tag_ids, $tagIds)) > 0;
+                return count(array_intersect($includeIds, $tagIds)) > 0;
 
             default:
                 return false;

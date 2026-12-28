@@ -17,6 +17,7 @@ use Flarum\Post\Post;
 use Huoxin\FilterRuleManager\Model\Ruleset;
 use Huoxin\FilterRuleManager\Service\RuleEvaluator;
 use Illuminate\Container\Container;
+use Illuminate\Database\Eloquent\Collection;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionClass;
@@ -432,5 +433,49 @@ class RuleEvaluatorTest extends TestCase
 
         $this->assertTrue($this->evaluator->scopeMatches($ruleset, $discussion, $firstPost));
         $this->assertTrue($this->evaluator->scopeMatches($ruleset, $discussion, $replyPost));
+    }
+
+    /** @test */
+    public function scope_matches_tag_supports_include_and_exclude()
+    {
+        $makeDiscussion = function (array $tagIds, bool $isPrivate = false): Discussion {
+            $discussion = new Discussion();
+            $discussion->is_private = $isPrivate;
+            $tags = new Collection(array_map(fn (int $id) => (object) ['id' => $id], $tagIds));
+            $discussion->setRelation('tags', $tags);
+
+            return $discussion;
+        };
+
+        // 1. Include Gaming (2) and exclude Trading (4)
+        $includeExclude = new Ruleset();
+        $includeExclude->scope_type = 'tag';
+        $includeExclude->scope_tag_ids = [2];
+        $includeExclude->scope_exclude_tag_ids = [4];
+
+        $this->assertTrue($this->evaluator->scopeMatches($includeExclude, $makeDiscussion([2])));
+        $this->assertTrue($this->evaluator->scopeMatches($includeExclude, $makeDiscussion([2, 3])));
+        $this->assertFalse($this->evaluator->scopeMatches($includeExclude, $makeDiscussion([2, 4])));
+        $this->assertFalse($this->evaluator->scopeMatches($includeExclude, $makeDiscussion([2, 3, 4])));
+        $this->assertFalse($this->evaluator->scopeMatches($includeExclude, $makeDiscussion([1])));
+
+        // 2. Exclude-only: applies to normal discussions without Trading (4), skips private discussions
+        $excludeOnly = new Ruleset();
+        $excludeOnly->scope_type = 'tag';
+        $excludeOnly->scope_tag_ids = null;
+        $excludeOnly->scope_exclude_tag_ids = [4];
+
+        $this->assertTrue($this->evaluator->scopeMatches($excludeOnly, $makeDiscussion([1])));
+        $this->assertTrue($this->evaluator->scopeMatches($excludeOnly, $makeDiscussion([2, 3])));
+        $this->assertFalse($this->evaluator->scopeMatches($excludeOnly, $makeDiscussion([2, 4])));
+        $this->assertFalse($this->evaluator->scopeMatches($excludeOnly, $makeDiscussion([], true)));
+
+        // 3. Empty include and exclude never matches
+        $emptyTagScope = new Ruleset();
+        $emptyTagScope->scope_type = 'tag';
+        $emptyTagScope->scope_tag_ids = null;
+        $emptyTagScope->scope_exclude_tag_ids = null;
+
+        $this->assertFalse($this->evaluator->scopeMatches($emptyTagScope, $makeDiscussion([1])));
     }
 }
