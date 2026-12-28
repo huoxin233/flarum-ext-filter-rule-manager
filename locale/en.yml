@@ -270,6 +270,7 @@ huoxin-filter-rule-manager:
     token_matched_pattern_desc: "The regex pattern definition that triggered"
     token_matched_string_desc: "The text substring captured by the regex"
     token_matched_group_desc: "The user group ID that triggered the rule"
+    token_matched_tag_desc: "The tag name(s) that triggered the rule"
     token_word_count_desc: "The calculated word count of the post"
     token_evasion_ruleset_desc: "The name of the triggered ruleset"
     token_evasion_count_desc: "Number of blocked attempts within the time window"
@@ -285,6 +286,7 @@ huoxin-filter-rule-manager:
     type_contains_word: "Contains word(s)"
     type_regex: "Matches regex pattern(s)"
     type_group: "User in Group(s)"
+    type_tag: "Discussion has Tag(s)"
     type_word_count: "Word Count Limit"
     type_rule_triggered: "Has triggered rule(s)"
 
@@ -303,6 +305,9 @@ huoxin-filter-rule-manager:
 
     config_groups_label: "Select Groups"
     config_groups_help: "The rule triggers if the user belongs to any of the selected groups. The matched group ID is available as '{{ matched_group }}'."
+
+    config_tags_label: "Select Tags"
+    config_tags_help: "The rule triggers if the discussion has any of the selected tags. Combine with NOT / AND / OR in the Rule Builder for advanced tag logic. The matched tag name is available as '{{ matched_tag }}'."
 
     config_words_label: "Words / phrases"
     config_words_placeholder: "spam\nphishing\ngiveaway"

@@ -270,6 +270,7 @@ huoxin-filter-rule-manager:
     token_matched_pattern_desc: "触发规则的正则表达式定义"
     token_matched_string_desc: "正则捕获到的文本子串"
     token_matched_group_desc: "触发规则的用户组 ID"
+    token_matched_tag_desc: "触发规则的标签名称"
     token_word_count_desc: "当前帖子计算出的字数/字符数"
     token_evasion_ruleset_desc: "触发的规则集名称"
     token_evasion_count_desc: "在检测窗口期内被拦截的次数"
@@ -285,6 +286,7 @@ huoxin-filter-rule-manager:
     type_contains_word: "包含以下词汇"
     type_regex: "匹配正则表达式"
     type_group: "用户属于指定用户组"
+    type_tag: "主题包含指定标签"
     type_word_count: "字数/词数限制"
     type_rule_triggered: "命中其他规则"
 
@@ -303,6 +305,9 @@ huoxin-filter-rule-manager:
 
     config_groups_label: "选择用户组"
     config_groups_help: "如果发帖用户属于所选任意一个用户组，则触发该规则。命中的用户组 ID 将作为 '{{ matched_group }}' 变量提供。"
+
+    config_tags_label: "选择标签"
+    config_tags_help: "如果主题包含所选任意一个标签，则触发该规则。可在规则构建器中结合 NOT / AND / OR 实现复杂标签逻辑。命中的标签名称将作为 '{{ matched_tag }}' 变量提供。"
 
     config_words_label: "单词 / 短语"
     config_words_placeholder: "垃圾邮件\n钓鱼\n抽奖"

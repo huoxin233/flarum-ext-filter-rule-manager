@@ -16,6 +16,7 @@ use Huoxin\FilterRuleManager\Provider\Builtin\BuiltinRuleInterface;
 use Huoxin\FilterRuleManager\Provider\Builtin\ContainsWordRule;
 use Huoxin\FilterRuleManager\Provider\Builtin\GroupRule;
 use Huoxin\FilterRuleManager\Provider\Builtin\RegexRule;
+use Huoxin\FilterRuleManager\Provider\Builtin\TagRule;
 use Huoxin\FilterRuleManager\Provider\Builtin\WordCountRule;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -34,6 +35,7 @@ class BuiltinProvider implements RuleProviderInterface, ValidatesConfigInterface
         $this->registerRule(new ContainsWordRule());
         $this->registerRule(new RegexRule());
         $this->registerRule(new GroupRule());
+        $this->registerRule(new TagRule());
         $this->registerRule(new WordCountRule());
     }
 

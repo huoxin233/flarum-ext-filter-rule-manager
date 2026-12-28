@@ -12,6 +12,7 @@ import type { AbstractBuiltinRule } from './builtin/AbstractBuiltinRule';
 import ContainsWordRule from './builtin/ContainsWordRule';
 import RegexRule from './builtin/RegexRule';
 import GroupRule from './builtin/GroupRule';
+import TagRule from './builtin/TagRule';
 import WordCountRule from './builtin/WordCountRule';
 import RuleTriggeredRule from './builtin/RuleTriggeredRule';
 
@@ -26,6 +27,7 @@ export default class BuiltinProvider implements FilterRuleProvider {
     this.registerRule(new ContainsWordRule());
     this.registerRule(new RegexRule());
     this.registerRule(new GroupRule());
+    this.registerRule(new TagRule());
     this.registerRule(new WordCountRule());
     this.registerRule(new RuleTriggeredRule());
   }

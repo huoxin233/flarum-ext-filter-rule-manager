@@ -12,6 +12,7 @@ import type Mithril from 'mithril';
 import WordsListConfig from '../components/config/WordsListConfig';
 import PatternsListConfig from '../components/config/PatternsListConfig';
 import GroupListConfig from '../components/config/GroupListConfig';
+import TagListConfig from '../components/config/TagListConfig';
 import WordCountConfig from '../components/config/WordCountConfig';
 import RuleTriggeredConfig from '../components/config/RuleTriggeredConfig';
 
@@ -41,7 +42,7 @@ import RuleTriggeredConfig from '../components/config/RuleTriggeredConfig';
  */
 export default class BuiltinProvider {
   getSupportedTypes(): string[] {
-    return ['contains_word', 'regex', 'group', 'word_count', 'rule_triggered'];
+    return ['contains_word', 'regex', 'group', 'tag', 'word_count', 'rule_triggered'];
   }
 
   getTypeLabels(): Record<string, string> {
@@ -49,6 +50,7 @@ export default class BuiltinProvider {
       contains_word: String(app.translator.trans('huoxin-filter-rule-manager.admin.type_contains_word')),
       regex: String(app.translator.trans('huoxin-filter-rule-manager.admin.type_regex')),
       group: String(app.translator.trans('huoxin-filter-rule-manager.admin.type_group')),
+      tag: String(app.translator.trans('huoxin-filter-rule-manager.admin.type_tag')),
       word_count: String(app.translator.trans('huoxin-filter-rule-manager.admin.type_word_count')),
       rule_triggered: String(app.translator.trans('huoxin-filter-rule-manager.admin.type_rule_triggered') || 'Has triggered rule(s)'),
     };
@@ -58,6 +60,7 @@ export default class BuiltinProvider {
     if (type === 'contains_word') return WordsListConfig;
     if (type === 'regex') return PatternsListConfig;
     if (type === 'group') return GroupListConfig;
+    if (type === 'tag') return TagListConfig;
     if (type === 'word_count') return WordCountConfig;
     if (type === 'rule_triggered') return RuleTriggeredConfig;
     return null;
@@ -84,6 +87,9 @@ export default class BuiltinProvider {
     }
     if (type === 'group') {
       return [{ name: 'matched_group', description: 'huoxin-filter-rule-manager.admin.token_matched_group_desc' }];
+    }
+    if (type === 'tag') {
+      return [{ name: 'matched_tag', description: 'huoxin-filter-rule-manager.admin.token_matched_tag_desc' }];
     }
     if (type === 'word_count') {
       return [{ name: 'word_count', description: 'huoxin-filter-rule-manager.admin.token_word_count_desc' }];

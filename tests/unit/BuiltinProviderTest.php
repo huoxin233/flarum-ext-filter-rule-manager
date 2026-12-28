@@ -11,6 +11,8 @@
 
 namespace Huoxin\FilterRuleManager\Tests\unit;
 
+use Flarum\Discussion\Discussion;
+use Flarum\Post\CommentPost;
 use Flarum\User\User;
 use Huoxin\FilterRuleManager\Model\EvaluationContext;
 use Huoxin\FilterRuleManager\Provider\BuiltinProvider;
@@ -210,5 +212,38 @@ class BuiltinProviderTest extends TestCase
         // Unauthenticated User (actor is null)
         $context3 = new EvaluationContext('');
         $this->assertNull($this->provider->evaluate('group', $config, $context3));
+    }
+
+    /** @test */
+    public function it_evaluates_tag_correctly()
+    {
+        $config = ['tagIds' => [2, 4]];
+
+        $discussionWithTag = new Discussion();
+        $discussionWithTag->setRelation('tags', new Collection([
+            (object) ['id' => 1, 'name' => 'General'],
+            (object) ['id' => 4, 'name' => 'Trading'],
+        ]));
+        $postWithTag = new CommentPost();
+        $postWithTag->setRelation('discussion', $discussionWithTag);
+
+        $context1 = new EvaluationContext('', null, $postWithTag);
+        $result = $this->provider->evaluate('tag', $config, $context1);
+        $this->assertIsArray($result);
+        $this->assertEquals('Trading', $result['matched_tag']);
+
+        $discussionWithoutTag = new Discussion();
+        $discussionWithoutTag->setRelation('tags', new Collection([
+            (object) ['id' => 1, 'name' => 'General'],
+        ]));
+        $postWithoutTag = new CommentPost();
+        $postWithoutTag->setRelation('discussion', $discussionWithoutTag);
+
+        $context2 = new EvaluationContext('', null, $postWithoutTag);
+        $this->assertNull($this->provider->evaluate('tag', $config, $context2));
+
+        // Missing post / discussion
+        $context3 = new EvaluationContext('');
+        $this->assertNull($this->provider->evaluate('tag', $config, $context3));
     }
 }
